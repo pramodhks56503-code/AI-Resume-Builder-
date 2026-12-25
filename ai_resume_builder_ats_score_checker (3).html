@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Builder & ATS Score Checker — All 16 Courses</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+
+    /* Font options for A4 Resume */
+    .font-inter { font-family: 'Inter', sans-serif; }
+    .font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-serif-resume { font-family: 'Merriweather', serif; }
+
+    /* A4 Paper Sheet */
+    .resume-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #1e293b;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+      transform-origin: top center;
+    }
+
+    /* Editor Dark Mode (keeps A4 sheet crisp white) */
+    .editor-dark #editor-pane {
+      background-color: #0f172a;
+      color: #e2e8f0;
+      border-color: #334155;
+    }
+    .editor-dark #editor-pane .ed-card {
+      background-color: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    .editor-dark #editor-pane .ed-head {
+      background-color: #0f172a;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    .editor-dark #editor-pane input,
+    .editor-dark #editor-pane textarea,
+    .editor-dark #editor-pane select {
+      background-color: #0f172a;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    .editor-dark #editor-pane label,
+    .editor-dark #editor-pane .ed-muted {
+      color: #cbd5e1;
+    }
+
+    /* Clean Print / PDF Export */
+    @media print {
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #workspace {
+        display: block !important;
+      }
+      #preview-pane {
+        display: block !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      #resume-sheet {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Notifications -->
+  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl accent-bg text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">AI Resume Builder &amp; ATS Checker</h1>
+          <p class="text-[11px] text-slate-500">16 Dedicated Course Formats • 100% Client-Side</p>
+        </div>
+      </div>
+
+      <!-- Toolbar Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="toggleCourseSelector(true)" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">Change Course</button>
+
+        <!-- Template Switcher -->
+        <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+          <button type="button" onclick="setTemplate('modern')" data-tpl="modern" class="px-2 py-1 rounded-md text-xs font-bold accent-bg text-white">Modern</button>
+          <button type="button" onclick="setTemplate('classic')" data-tpl="classic" class="px-2 py-1 rounded-md text-xs font-semibold text-slate-600">Classic</button>
+          <button type="button" onclick="setTemplate('minimal')" data-tpl="minimal" class="px-2 py-1 rounded-md text-xs font-semibold text-slate-600">Minimal</button>
+        </div>
+
+        <!-- Font Switcher -->
+        <select id="font-select" onchange="setResumeFont(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none" title="Resume Font">
+          <option value="font-inter">Inter</option>
+          <option value="font-jakarta">Jakarta</option>
+          <option value="font-serif-resume">Serif</option>
+        </select>
+
+        <!-- Accent Colors -->
+        <div class="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-white" title="Accent Color">
+          <button type="button" onclick="setAccent('indigo')" data-acc="indigo" class="w-3.5 h-3.5 rounded-full bg-indigo-600 ring-2 ring-offset-1 ring-slate-400" aria-label="Indigo"></button>
+          <button type="button" onclick="setAccent('emerald')" data-acc="emerald" class="w-3.5 h-3.5 rounded-full bg-emerald-600 ring-2 ring-offset-1 ring-transparent" aria-label="Emerald"></button>
+          <button type="button" onclick="setAccent('slate')" data-acc="slate" class="w-3.5 h-3.5 rounded-full bg-slate-700 ring-2 ring-offset-1 ring-transparent" aria-label="Slate"></button>
+          <button type="button" onclick="setAccent('burgundy')" data-acc="burgundy" class="w-3.5 h-3.5 rounded-full bg-rose-800 ring-2 ring-offset-1 ring-transparent" aria-label="Burgundy"></button>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button type="button" onclick="toggleDarkMode()" id="btn-dark" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold" title="Toggle Editor Dark Mode">🌙</button>
+
+        <!-- Exports -->
+        <button type="button" onclick="exportJSON()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold" title="Backup JSON">JSON</button>
+        <label class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer" title="Restore JSON">
+          Restore
+          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="exportWord()" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Word</button>
+        <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg accent-bg hover:opacity-95 text-white text-xs font-bold shadow-sm">Print / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- STEP 1: Categorized Text-Only Course Selector -->
+  <section id="course-selector-panel" class="no-print bg-gradient-to-b from-indigo-50/80 to-slate-100 border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-4 py-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="inline-block text-[10px] font-extrabold uppercase tracking-widest accent-bg text-white px-2.5 py-0.5 rounded-full mb-1">Step 1: Choose Your Course</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Select your course below to load its dedicated resume form &amp; required fields</h2>
+        </div>
+        <button type="button" onclick="toggleCourseSelector(false)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700">Hide Grid</button>
+      </div>
+      <div id="course-cards-grid" class="space-y-4"></div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <div id="workspace" class="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+
+    <!-- LEFT PANEL: Editor -->
+    <aside id="editor-pane" class="no-print w-full lg:w-[46%] xl:w-[43%] bg-slate-50 border-r border-slate-200 flex flex-col lg:h-[calc(100vh-61px)] lg:sticky lg:top-[61px]">
+      <!-- Editor Tabs -->
+      <div class="ed-head p-2.5 border-b border-slate-200 bg-white grid grid-cols-4 gap-1.5">
+        <button type="button" id="tab-btn-build" onclick="switchTab('build')" class="py-2 rounded-xl text-[11px] font-bold accent-bg text-white transition">1. Build</button>
+        <button type="button" id="tab-btn-ats" onclick="switchTab('ats')" class="py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. ATS <span id="nav-ats-badge" class="ml-0.5">--</span></button>
+        <button type="button" id="tab-btn-learn" onclick="switchTab('learn')" class="py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. Learn</button>
+        <button type="button" id="tab-btn-letter" onclick="switchTab('letter')" class="py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4. Letter</button>
+      </div>
+
+      <!-- Scrollable Tab Body -->
+      <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+
+        <!-- TAB 1: BUILD -->
+        <div id="tab-build" class="space-y-3">
+          <!-- Active Course Banner -->
+          <div class="ed-card bg-white rounded-xl border-2 accent-border p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider accent-text">Active Course</p>
+              <h3 id="active-course-title" class="text-sm font-extrabold text-slate-900">B.E. / B.Tech</h3>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="loadSampleForCurrentCourse()" class="px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-bold hover:opacity-95 transition">Load Sample for This Course</button>
+              <button type="button" onclick="resetDraft()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">Reset</button>
+            </div>
+          </div>
+
+          <!-- Dedicated Course-Specific Required Info -->
+          <div class="ed-card bg-white rounded-xl border border-indigo-200 overflow-hidden shadow-sm">
+            <div class="ed-head px-3.5 py-2.5 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between gap-2">
+              <span id="course-req-title" class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">Required Info</span>
+              <span id="course-req-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">Required Info: 0 / 0 Completed</span>
+            </div>
+            <div class="p-3.5 space-y-2.5">
+              <p id="course-req-hint" class="ed-muted text-[11px] text-slate-500"></p>
+              <div id="course-req-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Contact & Links -->
+          <details open class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer text-xs font-extrabold uppercase tracking-wider">Contact &amp; Profile Links</summary>
+            <div class="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div><label class="block text-[11px] font-semibold mb-1">Full Name *</label><input id="f-name" type="text" oninput="updateField('name', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Target Role / Title *</label><input id="f-role" type="text" oninput="updateField('role', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Phone *</label><input id="f-phone" type="text" oninput="updateField('phone', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Email *</label><input id="f-email" type="email" oninput="updateField('email', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Location (City, State)</label><input id="f-location" type="text" oninput="updateField('location', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">LinkedIn URL</label><input id="f-linkedin" type="text" oninput="updateField('linkedin', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div class="sm:col-span-2"><label class="block text-[11px] font-semibold mb-1">GitHub / Portfolio URL</label><input id="f-portfolio" type="text" oninput="updateField('portfolio', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+            </div>
+          </details>
+
+          <!-- Summary -->
+          <details open class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer text-xs font-extrabold uppercase tracking-wider">Summary / Career Objective</summary>
+            <div class="p-3.5">
+              <textarea id="f-summary" rows="3" oninput="updateField('summary', this.value)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 outline-none resize-y"></textarea>
+            </div>
+          </details>
+
+          <!-- Skills -->
+          <details open class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer text-xs font-extrabold uppercase tracking-wider">Skills</summary>
+            <div class="p-3.5 space-y-2">
+              <div><label class="block text-[11px] font-semibold mb-1">Core Skills / Languages</label><input id="f-skill-core" type="text" oninput="updateSkill('core', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Tools / Software / Frameworks</label><input id="f-skill-tools" type="text" oninput="updateSkill('tools', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Soft Skills</label><input id="f-skill-soft" type="text" oninput="updateSkill('soft', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+            </div>
+          </details>
+
+          <!-- Education -->
+          <details open class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
+              <span>Education</span>
+              <button type="button" onclick="event.preventDefault(); addItem('education');" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">+ Add</button>
+            </summary>
+            <div id="education-list" class="p-3.5 space-y-2"></div>
+          </details>
+
+          <!-- Experience -->
+          <details class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
+              <span>Work Experience / Internships</span>
+              <button type="button" onclick="event.preventDefault(); addItem('experience');" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">+ Add</button>
+            </summary>
+            <div id="experience-list" class="p-3.5 space-y-2"></div>
+          </details>
+
+          <!-- Projects -->
+          <details class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
+              <span>Projects</span>
+              <button type="button" onclick="event.preventDefault(); addItem('projects');" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">+ Add</button>
+            </summary>
+            <div id="projects-list" class="p-3.5 space-y-2"></div>
+          </details>
+
+          <!-- Section Order -->
+          <details class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer text-xs font-extrabold uppercase tracking-wider">Reorder Sections (↑ / ↓)</summary>
+            <div id="order-list" class="p-3.5 space-y-1.5"></div>
+          </details>
+
+          <!-- Extras: Certs, Achievements, Languages, Photo, Declaration -->
+          <details class="ed-card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <summary class="ed-head px-3.5 py-2.5 bg-slate-50 cursor-pointer text-xs font-extrabold uppercase tracking-wider">Certifications, Photo &amp; Declaration</summary>
+            <div class="p-3.5 space-y-2.5">
+              <div><label class="block text-[11px] font-semibold mb-1">Certifications (one per line)</label><textarea id="f-certifications" rows="2" oninput="updateField('certifications', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none"></textarea></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Achievements (one per line)</label><textarea id="f-achievements" rows="2" oninput="updateField('achievements', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none"></textarea></div>
+              <div><label class="block text-[11px] font-semibold mb-1">Languages Known</label><input id="f-languages" type="text" oninput="updateField('languages', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" /></div>
+              <div class="pt-2 border-t border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-[11px] font-semibold">Optional Profile Photo</label>
+                  <label class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer"><input id="f-ats-safe" type="checkbox" onchange="updateField('atsSafe', this.checked)" /> ATS-Safe (Hide Photo)</label>
+                </div>
+                <input type="file" accept="image/*" onchange="uploadPhoto(event)" class="text-[11px] w-full" />
+              </div>
+              <div class="pt-2 border-t border-slate-200 space-y-2">
+                <label class="flex items-center gap-2 text-[11px] font-semibold cursor-pointer"><input id="f-decl-show" type="checkbox" onchange="updateField('declShow', this.checked)" /> Include Declaration &amp; Signature</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="f-decl-place" type="text" placeholder="Place" oninput="updateField('declPlace', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" />
+                  <input id="f-decl-date" type="text" placeholder="Date" oninput="updateField('declDate', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" />
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 2: ATS CHECKER -->
+        <div id="tab-ats" class="hidden space-y-3">
+          <div class="ed-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider accent-text">ATS Job Description Checker</h2>
+              <button type="button" onclick="loadSampleForCurrentCourse(); runATS();" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Load Course JD</button>
+            </div>
+            <textarea id="f-jd" rows="5" oninput="updateField('jd', this.value)" placeholder="Paste Job Description here. Synonyms like ML/Machine Learning, JS/JavaScript, OOP, DSA are matched automatically." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 outline-none"></textarea>
+            <div class="flex items-center gap-4">
+              <div class="relative w-24 h-24 shrink-0">
+                <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="10" fill="none" />
+                  <circle id="ats-circle" cx="50" cy="50" r="42" stroke="#4f46e5" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="ats-score-val" class="text-2xl font-extrabold">0%</span>
+                  <span class="text-[9px] font-bold uppercase text-slate-500">Match</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-2 text-xs">
+                <div><div class="flex justify-between font-semibold mb-0.5"><span>Keyword Match</span><span id="ats-kw-txt">0%</span></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div id="ats-kw-bar" class="h-full bg-indigo-600 rounded-full" style="width:0%"></div></div></div>
+                <div><div class="flex justify-between font-semibold mb-0.5"><span>Completeness</span><span id="ats-comp-txt">0%</span></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div id="ats-comp-bar" class="h-full bg-emerald-600 rounded-full" style="width:0%"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ed-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div><h3 class="text-[11px] font-bold uppercase text-emerald-700 mb-1.5">Matched Keywords</h3><div id="ats-matched" class="flex flex-wrap gap-1.5"></div></div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <h3 class="text-[11px] font-bold uppercase text-rose-700">Missing (Click to add to Resume)</h3>
+                <button type="button" onclick="syncMissingToLearn()" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">Send to Learn →</button>
+              </div>
+              <div id="ats-missing" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: LEARN / FUTURE SKILLS -->
+        <div id="tab-learn" class="hidden space-y-3">
+          <div class="ed-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider accent-text">Future Skills Roadmap</h2>
+              <span id="learn-count" class="text-xs font-extrabold accent-text">0 / 0</span>
+            </div>
+            <div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div id="learn-bar" class="h-full bg-emerald-500 rounded-full" style="width:0%"></div></div>
+            <button type="button" onclick="syncMissingToLearn()" class="w-full py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">Pull Missing Skills from ATS Check</button>
+            <form onsubmit="addLearnSkill(event)" class="flex gap-2">
+              <input id="learn-input" type="text" placeholder="Add skill to learn..." required class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg accent-bg text-white text-xs font-bold">+ Add</button>
+            </form>
+          </div>
+          <div id="learn-list" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 4: COVER LETTER -->
+        <div id="tab-letter" class="hidden space-y-3">
+          <div class="ed-card bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider accent-text">Cover Letter Generator</h2>
+              <button type="button" onclick="generateCoverLetter()" class="px-2.5 py-1 rounded-lg accent-bg text-white text-[11px] font-bold">Auto-Generate</button>
+            </div>
+            <textarea id="f-cover-letter" rows="12" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 outline-none leading-relaxed"></textarea>
+            <button type="button" onclick="copyCoverLetter()" class="w-full py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold">Copy Cover Letter</button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: Live A4 Preview -->
+    <main id="preview-pane" class="flex-1 bg-slate-200/80 p-4 sm:p-6 flex justify-center overflow-auto">
+      <div id="resume-sheet" class="resume-sheet font-inter p-9 text-[11.5px] leading-relaxed"></div>
+    </main>
+  </div>
+
+  <!-- SINGLE CLEAN JAVASCRIPT BLOCK -->
+  <script>
+    const STORAGE_KEY = 'ai_resume_16_courses_v2';
+    const LEARN_KEY = 'ai_resume_16_learn_v2';
+
+    const ACCENTS = {
+      indigo: { main: '#4f46e5', soft: '#eef2ff' },
+      emerald: { main: '#059669', soft: '#ecfdf5' },
+      slate: { main: '#334155', soft: '#f1f5f9' },
+      burgundy: { main: '#9f1239', soft: '#fff1f2' }
+    };
+
+    const SYNONYMS = [
+      ['ml', 'machine learning'], ['ai', 'artificial intelligence'], ['js', 'javascript'],
+      ['oop', 'object-oriented'], ['dsa', 'data structures', 'algorithms'],
+      ['dbms', 'sql', 'database'], ['ca', 'chartered accountant']
+    ];
+
+    const STOP_WORDS = new Set([
+      'the','and','for','with','from','that','this','are','you','your','will','have','has',
+      'into','about','their','they','our','must','can','should','good','strong','seeking',
+      'looking','hiring','required','skills','skill','experience','knowledge','role','work','team'
+    ]);
+
+    const COURSES = [
+      /* 1. SCHOOL */
+      { id: 'tenth', category: 'School', title: '10th Standard (SSLC / CBSE / ICSE)', full: '10th Standard (SSLC / CBSE / ICSE)',
+        hint: 'Required details for 10th Standard / SSLC schooling, apprenticeships, and entry-level jobs.',
+        fields: [
+          { key: 'board', label: 'Board (KSEAB / CBSE / ICSE)', ph: 'e.g., KSEAB Karnataka', req: true },
+          { key: 'medium', label: 'Medium of Instruction', ph: 'e.g., English / Kannada', req: true },
+          { key: 'marks', label: 'Total Marks & %', ph: 'e.g., 538/625 (86%)', req: true },
+          { key: 'subjects', label: 'Core Subjects', ph: 'Maths, Science, English, Social', req: true },
+          { key: 'sports', label: 'Sports / Co-Curriculars', ph: 'e.g., District Cricket', req: false }
+        ],
+        sample: { role: 'Entry-Level Office Assistant', summary: 'Disciplined 10th Standard graduate with strong computer basics, accurate typing, and eagerness to learn.', skills: { core: 'Maths, Science, English', tools: 'MS Word, MS Excel, Typing', soft: 'Punctuality, Teamwork' }, edu: { level: '10th / SSLC', degree: 'SSLC (10th Standard)', college: 'KSEAB Karnataka Board', year: '2026', score: '86%' }, cs: { board: 'KSEAB Karnataka', medium: 'English', marks: '538/625 (86%)', subjects: 'Maths, Science, English, Social', sports: 'District Cricket' }, jd: 'Hiring Office Assistant with MS Word, MS Excel, typing, communication, and teamwork.' }
+      },
+      { id: 'puc', category: 'School', title: 'PUC / 12th (HSC / Intermediate)', full: 'PUC / 12th (HSC / Intermediate)',
+        hint: 'Required details for PUC / 12th board, stream, subject combination, and entrance exams.',
+        fields: [
+          { key: 'board', label: 'PUC / HSC Board', ph: 'e.g., Karnataka PU Board / CBSE', req: true },
+          { key: 'stream', label: 'Stream', ph: 'Science / Commerce / Arts', req: true },
+          { key: 'combo', label: 'Subject Combination', ph: 'e.g., PCMC / PCMB / HEBA', req: true },
+          { key: 'medium', label: 'Medium of Instruction', ph: 'e.g., English', req: true },
+          { key: 'exams', label: 'Entrance Exams (Optional)', ph: 'e.g., KCET / JEE / NEET', req: false }
+        ],
+        sample: { role: 'Junior Data Entry Associate', summary: 'PUC graduate with strong numerical accuracy, Excel proficiency, and analytical thinking.', skills: { core: 'Physics, Maths, Computer Science', tools: 'MS Excel, Google Sheets', soft: 'Accuracy, Time Management' }, edu: { level: '12th / PUC', degree: 'PUC – Science (PCMC)', college: 'Karnataka PU Board', year: '2026', score: '89%' }, cs: { board: 'Karnataka PU Board', stream: 'Science', combo: 'PCMC', medium: 'English', exams: 'KCET 2026' }, jd: 'Seeking Data Entry Associate with MS Excel, Google Sheets, accuracy, and communication.' }
+      },
+
+      /* 2. ITI & DIPLOMA */
+      { id: 'iti', category: 'ITI & Diploma', title: 'ITI (Industrial Training)', full: 'ITI (Industrial Training)',
+        hint: 'Highlight your trade name, NCVT/SCVT council, tools operated, and apprenticeship.',
+        fields: [
+          { key: 'trade', label: 'Trade Name', ph: 'e.g., Electrician / Fitter / COPA', req: true },
+          { key: 'council', label: 'NCVT / SCVT Council', ph: 'e.g., NCVT', req: true },
+          { key: 'tools', label: 'Tools & Machinery', ph: 'e.g., Multimeter, Megger, Lathe', req: true },
+          { key: 'apprentice', label: 'Apprenticeship / Workshop', ph: 'e.g., 1 Year – HESCOM', req: true }
+        ],
+        sample: { role: 'ITI Electrician Technician', summary: 'NCVT-certified Electrician skilled in panel wiring, motor maintenance, and industrial safety.', skills: { core: 'Electrical Wiring, Maintenance', tools: 'Multimeter, Megger, Clamp Meter', soft: 'Safety Compliance, Troubleshooting' }, edu: { level: 'ITI', degree: 'ITI – Electrician', college: 'Govt. ITI (NCVT)', year: '2026', score: '84%' }, cs: { trade: 'Electrician', council: 'NCVT', tools: 'Multimeter, Megger', apprentice: '1 Year – HESCOM' }, jd: 'Hiring ITI Electrician with panel wiring, multimeter, fault diagnosis, and safety.' }
+      },
+      { id: 'diploma', category: 'ITI & Diploma', title: 'Polytechnic Diploma', full: 'Polytechnic Diploma',
+        hint: 'Include branch, state board, in-plant training, and lab/CAD software.',
+        fields: [
+          { key: 'branch', label: 'Branch / Specialization', ph: 'e.g., Mechanical / CS / Civil', req: true },
+          { key: 'board', label: 'State Board', ph: 'e.g., DTE Karnataka', req: true },
+          { key: 'training', label: 'In-Plant Training', ph: 'e.g., 6 Weeks at BHEL', req: true },
+          { key: 'software', label: 'Lab / CAD Software', ph: 'e.g., AutoCAD, SolidWorks', req: true }
+        ],
+        sample: { role: 'Junior Engineer / CAD Technician', summary: 'Polytechnic Diploma holder experienced in CAD drafting, in-plant training, and quality testing.', skills: { core: 'Design, Manufacturing', tools: 'AutoCAD, SolidWorks, Excel', soft: 'Teamwork, Documentation' }, edu: { level: 'Diploma', degree: 'Diploma in Mechanical Engg', college: 'DTE Karnataka', year: '2026', score: '82%' }, cs: { branch: 'Mechanical', board: 'DTE Karnataka', training: '6 Weeks at BHEL', software: 'AutoCAD, SolidWorks' }, jd: 'Hiring Junior Engineer skilled in AutoCAD, quality testing, and manufacturing.' }
+      },
+
+      /* 3. UNDERGRADUATE (UG) DEGREES */
+      { id: 'be_btech', category: 'Undergraduate (UG) Degrees', title: 'B.E. / B.Tech (Engineering & AIML)', full: 'B.E. / B.Tech (Engineering & AIML)',
+        hint: 'Highlight coding profiles, primary tech domain, hackathons, and core CS/AIML coursework.',
+        fields: [
+          { key: 'branch', label: 'Branch / Specialization', ph: 'e.g., AI & Machine Learning', req: true },
+          { key: 'coding', label: 'LeetCode / HackerRank URL', ph: 'leetcode.com/u/username', req: true },
+          { key: 'domain', label: 'Primary Tech Domain', ph: 'e.g., AIML, Java Backend', req: true },
+          { key: 'hackathons', label: 'Hackathons / Contests', ph: 'e.g., SIH 2025 Finalist', req: true }
+        ],
+        sample: { role: 'Junior AI/ML & Java Developer', summary: 'B.E. AI & ML student skilled in Java OOP, Python, SQL, and full-stack web apps. Built an AI Resume & ATS Analyzer.', skills: { core: 'Java, Python, SQL, OOP, DSA', tools: 'Spring Boot, Scikit-learn, Git, REST APIs', soft: 'Problem-Solving, Team Collaboration' }, edu: { level: 'B.E. / B.Tech', degree: 'B.E. in AI & Machine Learning', college: 'VTU Engineering College', year: '2028', score: '8.7 CGPA' }, cs: { branch: 'AI & Machine Learning', coding: 'leetcode.com/u/aiml-dev', domain: 'AIML & Java Backend', hackathons: 'SIH 2025 Finalist' }, jd: 'Hiring Junior AI/ML & Java Developer. Required: Java, Python, Machine Learning, SQL, OOP, DSA, Git, Spring Boot, Docker.' }
+      },
+      { id: 'bca_bsc', category: 'Undergraduate (UG) Degrees', title: 'BCA / B.Sc. (Computer & Science)', full: 'BCA / B.Sc. (Computer & Science)',
+        hint: 'Show specialization, capstone project, and programming/lab tools.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'e.g., Computer Applications / CS', req: true },
+          { key: 'capstone', label: 'Capstone Project', ph: 'e.g., Analytics Dashboard', req: true },
+          { key: 'tools', label: 'Programming / Lab Tools', ph: 'e.g., Python, SQL, Power BI', req: true }
+        ],
+        sample: { role: 'Junior Software / Data Analyst', summary: 'BCA graduate skilled in Python, SQL, web apps, and Power BI dashboards.', skills: { core: 'Python, Java, SQL, JavaScript', tools: 'React, Power BI, Git', soft: 'Analytical Thinking, Teamwork' }, edu: { level: 'BCA', degree: 'BCA (Computer Applications)', college: 'Karnatak University', year: '2026', score: '8.5 CGPA' }, cs: { spec: 'Computer Applications', capstone: 'Attendance Analytics Dashboard', tools: 'Python, SQL, Power BI' }, jd: 'Looking for Data Analyst with Python, SQL, Power BI, and analytics skills.' }
+      },
+      { id: 'bcom_bba', category: 'Undergraduate (UG) Degrees', title: 'B.Com / BBA (Commerce & Management)', full: 'B.Com / BBA (Commerce & Management)',
+        hint: 'Highlight specialization, accounting/ERP tools, and internship.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'Accounting / Finance / HR', req: true },
+          { key: 'tools', label: 'Accounting Software', ph: 'Tally Prime, Excel, GST Portal', req: true },
+          { key: 'intern', label: 'Internship / Visit', ph: '3-mo Accounts Intern', req: true }
+        ],
+        sample: { role: 'Junior Accountant', summary: 'B.Com graduate proficient in Tally Prime, GST filing, and Excel reporting.', skills: { core: 'Accounting, GST, Auditing', tools: 'Tally Prime, MS Excel, GST Portal', soft: 'Accuracy, Ethics' }, edu: { level: 'B.Com', degree: 'B.Com (Accounting & Tax)', college: 'Karnatak University', year: '2026', score: '81%' }, cs: { spec: 'Accounting & Tax', tools: 'Tally Prime, Excel', intern: '3-mo Accounts Intern' }, jd: 'Hiring Junior Accountant with Tally Prime, GST, Excel, and reconciliation.' }
+      },
+      { id: 'ba', category: 'Undergraduate (UG) Degrees', title: 'B.A. (Arts & Humanities)', full: 'B.A. (Arts & Humanities)',
+        hint: 'Include specialization, fieldwork/surveys, and dissertation topic.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'Economics / Sociology / Rural Dev', req: true },
+          { key: 'fieldwork', label: 'Fieldwork / Surveys', ph: 'Surveyed 120 rural youth', req: true },
+          { key: 'thesis', label: 'Project / Dissertation Topic', ph: 'Rural Entrepreneurship Study', req: true }
+        ],
+        sample: { role: 'Community Coordinator', summary: 'B.A. graduate experienced in field surveys, outreach, and NGO reporting.', skills: { core: 'Rural Dev, Economics, Sociology', tools: 'MS Office, Google Forms', soft: 'Public Speaking, Report Writing' }, edu: { level: 'B.A.', degree: 'B.A. Economics & Sociology', college: 'Karnatak University', year: '2026', score: '80%' }, cs: { spec: 'Economics & Sociology', fieldwork: 'Surveyed 120 youth', thesis: 'Rural Entrepreneurship' }, jd: 'Hiring Community Coordinator with fieldwork, surveys, and report writing.' }
+      },
+      { id: 'medical', category: 'Undergraduate (UG) Degrees', title: 'MBBS / Nursing / B.Pharm (Medical)', full: 'MBBS / Nursing / B.Pharm (Medical)',
+        hint: 'Add council registration, clinical rotations, and BLS/ACLS certifications.',
+        fields: [
+          { key: 'reg', label: 'Council Reg. No.', ph: 'KMC / PCI / INC Reg. No.', req: true },
+          { key: 'rotations', label: 'Clinical Rotations', ph: 'ICU, OPD, Pediatrics', req: true },
+          { key: 'certs', label: 'BLS / ACLS Certs', ph: 'AHA BLS Certified (2026)', req: true }
+        ],
+        sample: { role: 'Staff Nurse / Junior Pharmacist', summary: 'Dedicated healthcare graduate trained in clinical care, dispensing, and BLS protocols.', skills: { core: 'Pharmacology, Patient Care', tools: 'EMR Systems, Vitals', soft: 'Empathy, Crisis Handling' }, edu: { level: 'B.Pharm / Nursing', degree: 'B.Pharm / B.Sc. Nursing', college: 'RGUHS College', year: '2026', score: '78%' }, cs: { reg: 'PCI / KNC Applied', rotations: 'ICU, OPD, Pediatrics', certs: 'AHA BLS Certified' }, jd: 'Seeking healthcare professional with BLS, patient care, pharmacology, and EMR.' }
+      },
+      { id: 'law', category: 'Undergraduate (UG) Degrees', title: 'LL.B. / BA LL.B. (Law)', full: 'LL.B. / BA LL.B. (Law)',
+        hint: 'Add Bar Council enrollment, practice areas, moot courts, and legal databases.',
+        fields: [
+          { key: 'bar', label: 'Bar Council Enrollment', ph: 'KAR/xxxx/2026 or Pursuing', req: true },
+          { key: 'areas', label: 'Practice Areas', ph: 'Corporate, Civil, IPR', req: true },
+          { key: 'moot', label: 'Moot Court Achievements', ph: 'National Moot Semi-Finalist', req: true },
+          { key: 'db', label: 'Legal Databases', ph: 'SCC Online, Manupatra', req: true }
+        ],
+        sample: { role: 'Junior Legal Associate', summary: 'LL.B. graduate experienced in legal drafting, contract review, and moot courts.', skills: { core: 'Corporate Law, Contract Drafting', tools: 'SCC Online, Manupatra', soft: 'Advocacy, Research' }, edu: { level: 'LL.B.', degree: 'B.A. LL.B. (Hons.)', college: 'KSLU', year: '2026', score: '76%' }, cs: { bar: 'Pursuing', areas: 'Corporate & IPR', moot: 'National Moot Semi-Finalist', db: 'SCC Online, Manupatra' }, jd: 'Hiring Junior Legal Associate with contract drafting, SCC Online, and corporate law.' }
+      },
+      { id: 'education', category: 'Undergraduate (UG) Degrees', title: 'B.Ed. (Education & Teaching)', full: 'B.Ed. (Education & Teaching)',
+        hint: 'Specify TET/CTET/KTET status, subjects qualified, and practice school.',
+        fields: [
+          { key: 'tet', label: 'TET / CTET / KTET Status', ph: 'KTET Paper II (118/150)', req: true },
+          { key: 'subjects', label: 'Subjects Qualified', ph: 'Mathematics & Physics', req: true },
+          { key: 'school', label: 'Teaching Practice School', ph: 'Vidya Mandir High School', req: true }
+        ],
+        sample: { role: 'High School Maths Teacher', summary: 'KTET-qualified B.Ed. educator focused on interactive lesson planning and smart classrooms.', skills: { core: 'Mathematics, Physics, Pedagogy', tools: 'Smart Board, Google Classroom', soft: 'Mentoring, Classroom Mgmt' }, edu: { level: 'B.Ed.', degree: 'Bachelor of Education', college: 'KUD College', year: '2026', score: '85%' }, cs: { tet: 'KTET Paper II (118/150)', subjects: 'Maths & Physics', school: 'Vidya Mandir High School' }, jd: 'Looking for B.Ed. Mathematics teacher with KTET and lesson planning.' }
+      },
+      { id: 'arch', category: 'Undergraduate (UG) Degrees', title: 'B.Arch / B.Des (Architecture & Design)', full: 'B.Arch / B.Des (Architecture & Design)',
+        hint: 'Add portfolio link, CAD/design tools, and studio thesis project.',
+        fields: [
+          { key: 'portfolio', label: 'Behance / Portfolio URL', ph: 'behance.net/yourname', req: true },
+          { key: 'cad', label: 'CAD / Design Software', ph: 'AutoCAD, Revit, Figma', req: true },
+          { key: 'thesis', label: 'Studio Thesis Title', ph: 'Sustainable Rural Library', req: true }
+        ],
+        sample: { role: 'Junior Architect / Designer', summary: 'Creative designer skilled in AutoCAD, Revit, SketchUp, and Figma.', skills: { core: 'Architecture, UI/UX', tools: 'AutoCAD, Revit, Figma', soft: 'Creativity, Storytelling' }, edu: { level: 'B.Arch', degree: 'B.Arch / B.Des', college: 'School of Design', year: '2026', score: '8.2 CGPA' }, cs: { portfolio: 'behance.net/yourname', cad: 'AutoCAD, Revit, Figma', thesis: 'Sustainable Rural Library' }, jd: 'Seeking Junior Architect skilled in AutoCAD, Revit, Figma, and portfolio.' }
+      },
+
+      /* 4. POSTGRADUATE (PG) DEGREES */
+      { id: 'me_mtech', category: 'Postgraduate (PG) Degrees', title: 'M.E. / M.Tech', full: 'M.E. / M.Tech (Postgraduate Engineering)',
+        hint: 'Highlight specialization, thesis/research topic, publications, and GATE score.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'e.g., AI & Data Science / VLSI', req: true },
+          { key: 'thesis', label: 'M.Tech Thesis Title', ph: 'e.g., Edge AI Anomaly Detection', req: true },
+          { key: 'pubs', label: 'Publications / Conferences', ph: 'e.g., IEEE ICAC 2026', req: true },
+          { key: 'gate', label: 'GATE Score (Optional)', ph: 'e.g., 640 / Qualified', req: false }
+        ],
+        sample: { role: 'ML Engineer / Research Engineer', summary: 'M.Tech graduate specializing in AI systems, edge deployment, and peer-reviewed research.', skills: { core: 'Python, PyTorch, C++, DSA', tools: 'Docker, CUDA, Git, Linux', soft: 'Research, Technical Writing' }, edu: { level: 'M.E. / M.Tech', degree: 'M.Tech in AI & Data Science', college: 'VTU PG Centre', year: '2026', score: '8.9 CGPA' }, cs: { spec: 'AI & Data Science', thesis: 'Edge AI Anomaly Detection', pubs: 'IEEE ICAC 2026', gate: '640' }, jd: 'Hiring ML Engineer with Python, PyTorch, Docker, research, and C++.' }
+      },
+      { id: 'mca_msc', category: 'Postgraduate (PG) Degrees', title: 'MCA / M.Sc.', full: 'MCA / M.Sc. (Computer & Science PG)',
+        hint: 'Show specialization, dissertation/major project, and core tech/lab stack.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'e.g., Computer Applications / Data Science', req: true },
+          { key: 'project', label: 'Major Project / Dissertation', ph: 'e.g., Cloud ERP System', req: true },
+          { key: 'tools', label: 'Core Tech / Lab Tools', ph: 'e.g., Java, Python, SQL, AWS', req: true }
+        ],
+        sample: { role: 'Software Engineer / Data Scientist', summary: 'MCA postgraduate experienced in full-stack Java, cloud APIs, and machine learning.', skills: { core: 'Java, Python, SQL, JavaScript', tools: 'Spring Boot, React, AWS, Docker', soft: 'Problem-Solving, Agile' }, edu: { level: 'MCA', degree: 'Master of Computer Applications', college: 'Karnatak University', year: '2026', score: '8.8 CGPA' }, cs: { spec: 'Computer Applications', project: 'Cloud Inventory ERP', tools: 'Java, Spring Boot, SQL, AWS' }, jd: 'Seeking Software Engineer with Java, Spring Boot, SQL, AWS, and Docker.' }
+      },
+      { id: 'mba', category: 'Postgraduate (PG) Degrees', title: 'MBA / PGDM', full: 'MBA / PGDM (Management)',
+        hint: 'Add specialization, Summer Internship Project (SIP), and analytics tools.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'Finance / Marketing / Analytics', req: true },
+          { key: 'sip', label: 'Summer Internship Project', ph: 'Market Entry Strategy', req: true },
+          { key: 'tools', label: 'Business Tools', ph: 'Excel, SQL, Power BI, Tableau', req: true }
+        ],
+        sample: { role: 'Business Analyst / MT', summary: 'MBA graduate focused on analytics, strategy, and stakeholder management.', skills: { core: 'Strategy, Finance, Analytics', tools: 'Excel, SQL, Power BI, Tableau', soft: 'Leadership, Negotiation' }, edu: { level: 'MBA', degree: 'MBA (Analytics & Finance)', college: 'Premier B-School', year: '2026', score: '8.4 CGPA' }, cs: { spec: 'Analytics & Finance', sip: 'Market Entry Strategy', tools: 'Excel, SQL, Power BI' }, jd: 'Hiring Business Analyst skilled in SQL, Power BI, Excel, and strategy.' }
+      },
+      { id: 'mcom_ma', category: 'Postgraduate (PG) Degrees', title: 'M.Com / M.A.', full: 'M.Com / M.A. (Commerce & Humanities PG)',
+        hint: 'Add specialization, PG dissertation topic, and research/accounting tools.',
+        fields: [
+          { key: 'spec', label: 'Specialization', ph: 'e.g., Finance / Economics / English', req: true },
+          { key: 'thesis', label: 'PG Dissertation Topic', ph: 'e.g., Microfinance Impact Study', req: true },
+          { key: 'tools', label: 'Research / Accounting Tools', ph: 'e.g., SPSS, Excel, Tally Prime', req: true }
+        ],
+        sample: { role: 'Lecturer / Financial Executive', summary: 'M.Com postgraduate with strong grounding in financial research, auditing, and SPSS analysis.', skills: { core: 'Financial Analysis, Research', tools: 'Excel, Tally Prime, SPSS', soft: 'Communication, Teaching' }, edu: { level: 'M.Com', degree: 'Master of Commerce', college: 'Karnatak University', year: '2026', score: '83%' }, cs: { spec: 'Finance & Accounting', thesis: 'Microfinance Impact Study', tools: 'SPSS, Excel, Tally Prime' }, jd: 'Hiring Financial Executive with Excel, Tally Prime, research, and analysis.' }
+      },
+
+      /* 5. PROFESSIONAL & RESEARCH */
+      { id: 'ca_cs', category: 'Professional & Research', title: 'CA / CS / CMA / CFA', full: 'CA / CS / CMA / CFA (Finance Professional)',
+        hint: 'Showcase body & stage, articleship firm, audits handled, and ERP tools.',
+        fields: [
+          { key: 'stage', label: 'Body & Stage', ph: 'e.g., ICAI – CA Finalist', req: true },
+          { key: 'articleship', label: 'Articleship Firm & Duration', ph: 'e.g., R.K. Sharma & Co. (2 yrs)', req: true },
+          { key: 'audits', label: 'Audits / Tax Handled', ph: 'e.g., 12+ SME audits, 80+ GST', req: true },
+          { key: 'erp', label: 'ERP Tools', ph: 'Tally Prime, SAP, Power BI', req: true }
+        ],
+        sample: { role: 'Audit Associate / Financial Analyst', summary: 'CA Finalist with 2 years articleship in statutory audits and GST compliance.', skills: { core: 'Auditing, Direct Tax, GST', tools: 'Tally Prime, SAP, Power BI', soft: 'Leadership, Compliance' }, edu: { level: 'CA', degree: 'CA Finalist (ICAI)', college: 'ICAI', year: '2026', score: '64%' }, cs: { stage: 'ICAI – CA Finalist', articleship: 'R.K. Sharma & Co. (2 yrs)', audits: '12+ SME Audits', erp: 'Tally, SAP, Power BI' }, jd: 'Hiring Audit Associate with statutory audit, GST, Tally, SAP, and Excel.' }
+      },
+      { id: 'phd', category: 'Professional & Research', title: 'Ph.D. / Doctorate / Research', full: 'Ph.D. / Doctorate / Research',
+        hint: 'Include ORCID/Google Scholar, thesis & guide, publications, and grants.',
+        fields: [
+          { key: 'orcid', label: 'ORCID / Google Scholar', ph: 'orcid.org/0000-0002-...', req: true },
+          { key: 'thesis', label: 'Thesis Title & Guide', ph: 'Title — Dr. A. Rao', req: true },
+          { key: 'pubs', label: 'Peer-Reviewed Publications', ph: 'IEEE Trans. (2025)', req: true },
+          { key: 'grants', label: 'Grants / NET / JRF', ph: 'UGC-NET JRF 2024', req: true }
+        ],
+        sample: { role: 'Research Scientist / Asst. Prof', summary: 'Doctoral researcher specializing in applied AI with peer-reviewed IEEE publications.', skills: { core: 'Deep Learning, Research', tools: 'Python, PyTorch, LaTeX, R', soft: 'Grant Writing, Leadership' }, edu: { level: 'Ph.D.', degree: 'Ph.D. Computer Science', college: 'Research University', year: '2026', score: 'Awarded' }, cs: { orcid: 'orcid.org/0000-0002-1234', thesis: 'Edge AI — Dr. A. Rao', pubs: 'IEEE Trans. (2025)', grants: 'UGC-NET JRF 2024' }, jd: 'Hiring Research Scientist with Ph.D., Python, PyTorch, LaTeX, and publications.' }
+      },
+      { id: 'govt', category: 'Professional & Research', title: 'Competitive / Govt Exams (SSC / RRB / KPSC / UPSC)', full: 'Competitive / Govt Exams (SSC / RRB / KPSC / UPSC)',
+        hint: 'List exams cleared/appeared, optional subject, languages, and typing/computer tests.',
+        fields: [
+          { key: 'exams', label: 'Target / Cleared Exams', ph: 'UPSC / KPSC / SSC CGL / RRB', req: true },
+          { key: 'optional', label: 'Optional / Core Subject', ph: 'e.g., Public Administration', req: true },
+          { key: 'typing', label: 'Typing / Computer Skill', ph: 'e.g., English 40 WPM', req: true },
+          { key: 'langs', label: 'Regional Languages', ph: 'Kannada, English, Hindi', req: true }
+        ],
+        sample: { role: 'Administrative Officer Aspirant', summary: 'Focused graduate preparing for UPSC/KPSC/SSC/RRB with strong analytical writing and computer skills.', skills: { core: 'Polity, Economy, Reasoning', tools: 'MS Office, Typing 40 WPM', soft: 'Discipline, Public Service' }, edu: { level: 'Graduate', degree: 'B.A. / B.Sc. Graduate', college: 'Recognized University', year: '2026', score: '78%' }, cs: { exams: 'KPSC / SSC CGL 2026', optional: 'Public Administration', typing: 'English 40 WPM', langs: 'Kannada, English, Hindi' }, jd: 'Government administrative role requiring polity, economy, typing, MS Office, and communication.' }
+      }
+    ];
+
+    const DEFAULT_ORDER = ['summary', 'course', 'skills', 'education', 'experience', 'projects', 'extras'];
+
+    function makeDefaultState(courseId) {
+      const c = COURSES.find((x) => x.id === courseId) || COURSES[4];
+      return {
+        course: c.id,
+        template: 'modern',
+        font: 'font-inter',
+        accent: 'indigo',
+        dark: false,
+        name: 'Aarav Kulkarni',
+        role: c.sample.role,
+        phone: '+91 98765 43210',
+        email: 'aarav.kulkarni@email.com',
+        location: 'Haveri, Karnataka',
+        linkedin: 'linkedin.com/in/aaravkulkarni',
+        portfolio: 'github.com/aaravkulkarni',
+        summary: c.sample.summary,
+        skills: { ...c.sample.skills },
+        education: [{ ...c.sample.edu }],
+        experience: c.id === 'be_btech' ? [{ role: 'AI/ML Intern', company: 'TechSpark Labs', dates: 'Jun 2026 – Aug 2026', bullets: 'Built an NLP keyword matcher cutting screening time by 40%.\nOptimized SQL queries reducing latency by 28%.' }] : [],
+        projects: c.id === 'be_btech' ? [{ title: 'AI Resume Builder & ATS Checker', tech: 'HTML, Tailwind, JS', link: 'github.com/aarav/resume-ats', desc: 'Built a single-file resume builder with 16 course formats and live ATS scoring.' }] : [],
+        courseSpecific: { ...c.sample.cs },
+        certifications: 'Oracle Java Foundations (2025)',
+        achievements: 'Smart India Hackathon 2025 Finalist',
+        languages: 'English, Kannada, Hindi',
+        photo: '',
+        atsSafe: true,
+        declShow: false,
+        declPlace: 'Haveri',
+        declDate: '2026',
+        order: [...DEFAULT_ORDER],
+        jd: c.sample.jd
+      };
+    }
+
+    let state = makeDefaultState('be_btech');
+    let learnList = [
+      { id: 'l1', name: 'Spring Boot', done: false },
+      { id: 'l2', name: 'Docker', done: false }
+    ];
+    let lastMissing = [];
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function toast(msg, isErr) {
+      const box = document.getElementById('toast-box');
+      const d = document.createElement('div');
+      d.className = (isErr ? 'bg-rose-600' : 'bg-slate-900') + ' text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-lg pointer-events-auto';
+      d.textContent = msg;
+      box.appendChild(d);
+      setTimeout(() => d.remove(), 2500);
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(LEARN_KEY, JSON.stringify(learnList));
+      } catch (e) {}
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') {
+            const base = makeDefaultState(COURSES.some((c) => c.id === p.course) ? p.course : 'be_btech');
+            state = Object.assign({}, base, p);
+            state.skills = Object.assign({}, base.skills, p.skills || {});
+            state.courseSpecific = Object.assign({}, p.courseSpecific || {});
+            state.education = Array.isArray(p.education) ? p.education : base.education;
+            state.experience = Array.isArray(p.experience) ? p.experience : [];
+            state.projects = Array.isArray(p.projects) ? p.projects : [];
+            state.order = Array.isArray(p.order) && p.order.length ? p.order : [...DEFAULT_ORDER];
+          }
+        }
+      } catch (e) {
+        state = makeDefaultState('be_btech');
+      }
+      try {
+        const lr = localStorage.getItem(LEARN_KEY);
+        if (lr) {
+          const lp = JSON.parse(lr);
+          if (Array.isArray(lp)) learnList = lp;
+        }
+      } catch (e) {}
+    }
+
+    function getCourse() {
+      return COURSES.find((c) => c.id === state.course) || COURSES[4];
+    }
+
+    /* Course Grid Selector */
+    function toggleCourseSelector(show) {
+      document.getElementById('course-selector-panel').classList.toggle('hidden', !show);
+    }
+
+    function renderCourseGrid() {
+      const categoryOrder = [
+        'School',
+        'ITI & Diploma',
+        'Undergraduate (UG) Degrees',
+        'Postgraduate (PG) Degrees',
+        'Professional & Research'
+      ];
+      const grid = document.getElementById('course-cards-grid');
+      if (!grid) return;
+      grid.innerHTML = categoryOrder.map((cat) => {
+        const items = COURSES.filter((c) => c.category === cat);
+        return `
+          <div class="space-y-1.5">
+            <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 border-b border-slate-200 pb-1">${esc(cat)}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              ${items.map((c) => {
+                const active = c.id === state.course;
+                return `<button type="button" onclick="selectCourse('${c.id}')" class="text-left px-3 py-2.5 rounded-xl border text-xs font-bold leading-snug transition shadow-sm ${active ? 'accent-bg text-white accent-border ring-2 ring-indigo-300' : 'bg-white hover:bg-indigo-50 text-slate-800 border-slate-200'}">${esc(c.title)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectCourse(id) {
+      if (!COURSES.some((c) => c.id === id)) return;
+      state.course = id;
+      saveData();
+      renderCourseGrid();
+      renderCourseRequiredFields();
+      renderPreview();
+      runATS();
+      toast('Switched to ' + getCourse().title + ' form.');
+    }
+
+    function loadSampleForCurrentCourse() {
+      const c = getCourse();
+      state.role = c.sample.role;
+      state.summary = c.sample.summary;
+      state.skills = { ...c.sample.skills };
+      state.education = [{ ...c.sample.edu }];
+      state.courseSpecific = { ...c.sample.cs };
+      state.jd = c.sample.jd;
+      saveData();
+      syncAll();
+      toast('Loaded sample for ' + c.title + '!');
+    }
+
+    function resetDraft() {
+      state = makeDefaultState(state.course);
+      saveData();
+      syncAll();
+      toast('Draft reset.');
+    }
+
+    function renderCourseRequiredFields() {
+      const c = getCourse();
+      document.getElementById('active-course-title').textContent = c.full;
+      document.getElementById('course-req-title').textContent = c.title + ' Required Info';
+      document.getElementById('course-req-hint').textContent = c.hint;
+      document.getElementById('course-req-fields').innerHTML = c.fields.map((f) => {
+        const val = state.courseSpecific[f.key] || '';
+        return `<div>
+          <label class="block text-[11px] font-semibold mb-1">${esc(f.label)}${f.req ? ' <span class="text-rose-500">*</span>' : ''}</label>
+          <input type="text" placeholder="${esc(f.ph)}" value="${esc(val)}" oninput="updateCourseSpecific('${f.key}', this.value)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none" />
+        </div>`;
+      }).join('');
+      updateReqBadge();
+    }
+
+    function updateCourseSpecific(k, v) {
+      state.courseSpecific[k] = v;
+      updateReqBadge();
+      saveData();
+      renderPreview();
+    }
+
+    function updateReqBadge() {
+      const reqs = getCourse().fields.filter((f) => f.req);
+      const done = reqs.filter((f) => String(state.courseSpecific[f.key] || '').trim().length > 0).length;
+      const b = document.getElementById('course-req-badge');
+      b.textContent = 'Required Info: ' + done + ' / ' + reqs.length + ' Completed';
+      b.className = done === reqs.length && reqs.length > 0
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0';
+    }
+
+    /* Tabs, Theme, Style */
+    function switchTab(t) {
+      ['build', 'ats', 'learn', 'letter'].forEach((k) => {
+        document.getElementById('tab-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tab-btn-' + k).className = k === t
+          ? 'py-2 rounded-xl text-[11px] font-bold accent-bg text-white transition'
+          : 'py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      if (t === 'ats') runATS();
+      if (t === 'learn') renderLearn();
+      if (t === 'letter' && !document.getElementById('f-cover-letter').value) generateCoverLetter();
+    }
+
+    function setTemplate(tpl) {
+      state.template = tpl;
+      document.querySelectorAll('[data-tpl]').forEach((b) => {
+        b.className = b.dataset.tpl === tpl ? 'px-2 py-1 rounded-md text-xs font-bold accent-bg text-white' : 'px-2 py-1 rounded-md text-xs font-semibold text-slate-600';
+      });
+      saveData();
+      renderPreview();
+    }
+
+    function setResumeFont(f) {
+      state.font = f;
+      document.getElementById('font-select').value = f;
+      saveData();
+      renderPreview();
+    }
+
+    function setAccent(a) {
+      const c = ACCENTS[a] || ACCENTS.indigo;
+      state.accent = a;
+      document.documentElement.style.setProperty('--accent', c.main);
+      document.documentElement.style.setProperty('--accent-soft', c.soft);
+      document.querySelectorAll('[data-acc]').forEach((b) => {
+        b.classList.toggle('ring-slate-400', b.dataset.acc === a);
+        b.classList.toggle('ring-transparent', b.dataset.acc !== a);
+      });
+      saveData();
+      renderPreview();
+    }
+
+    function toggleDarkMode() {
+      state.dark = !state.dark;
+      document.body.classList.toggle('editor-dark', state.dark);
+      document.getElementById('btn-dark').textContent = state.dark ? '☀️' : '🌙';
+      saveData();
+    }
+
+    /* Field Updates */
+    function updateField(k, v) { state[k] = v; saveData(); renderPreview(); if (k === 'jd' || k === 'summary') runATS(); }
+    function updateSkill(k, v) { state.skills[k] = v; saveData(); renderPreview(); runATS(); }
+
+    function uploadPhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { state.photo = r.result; state.atsSafe = false; document.getElementById('f-ats-safe').checked = false; saveData(); renderPreview(); toast('Photo added!'); };
+      r.readAsDataURL(file);
+    }
+
+    /* Dynamic Lists */
+    function addItem(type) {
+      if (type === 'education') state.education.push({ level: '', degree: '', college: '', year: '2026', score: '' });
+      if (type === 'experience') state.experience.push({ role: '', company: '', dates: '', bullets: '' });
+      if (type === 'projects') state.projects.push({ title: '', tech: '', link: '', desc: '' });
+      saveData(); renderLists(); renderPreview();
+    }
+    function delItem(type, i) { state[type].splice(i, 1); saveData(); renderLists(); renderPreview(); }
+    function updItem(type, i, k, v) { state[type][i][k] = v; saveData(); renderPreview(); runATS(); }
+
+    function renderLists() {
+      document.getElementById('education-list').innerHTML = state.education.map((e, i) => `
+        <div class="p-2 rounded-lg border border-slate-200 space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold"><span>Education #${i + 1}</span><button type="button" onclick="delItem('education',${i})" class="text-rose-600">Del</button></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" placeholder="Degree" value="${esc(e.degree)}" oninput="updItem('education',${i},'degree',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="College/Board" value="${esc(e.college)}" oninput="updItem('education',${i},'college',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="Year" value="${esc(e.year)}" oninput="updItem('education',${i},'year',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="Score (%/CGPA)" value="${esc(e.score)}" oninput="updItem('education',${i},'score',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+          </div>
+        </div>`).join('');
+
+      document.getElementById('experience-list').innerHTML = state.experience.map((e, i) => `
+        <div class="p-2 rounded-lg border border-slate-200 space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold"><span>Experience #${i + 1}</span><button type="button" onclick="delItem('experience',${i})" class="text-rose-600">Del</button></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" placeholder="Role" value="${esc(e.role)}" oninput="updItem('experience',${i},'role',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="Company" value="${esc(e.company)}" oninput="updItem('experience',${i},'company',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="Dates" value="${esc(e.dates)}" oninput="updItem('experience',${i},'dates',this.value)" class="col-span-2 px-2 py-1 text-xs rounded border border-slate-300" />
+          </div>
+          <textarea rows="2" placeholder="One bullet per line..." oninput="updItem('experience',${i},'bullets',this.value)" class="w-full px-2 py-1 text-xs rounded border border-slate-300">${esc(e.bullets)}</textarea>
+        </div>`).join('');
+
+      document.getElementById('projects-list').innerHTML = state.projects.map((p, i) => `
+        <div class="p-2 rounded-lg border border-slate-200 space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold"><span>Project #${i + 1}</span><button type="button" onclick="delItem('projects',${i})" class="text-rose-600">Del</button></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input type="text" placeholder="Title" value="${esc(p.title)}" oninput="updItem('projects',${i},'title',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+            <input type="text" placeholder="Tech" value="${esc(p.tech)}" oninput="updItem('projects',${i},'tech',this.value)" class="px-2 py-1 text-xs rounded border border-slate-300" />
+          </div>
+          <textarea rows="2" placeholder="Description..." oninput="updItem('projects',${i},'desc',this.value)" class="w-full px-2 py-1 text-xs rounded border border-slate-300">${esc(p.desc)}</textarea>
+        </div>`).join('');
+    }
+
+    /* Section Reordering */
+    function moveSection(idx, dir) {
+      const ni = idx + dir;
+      if (ni < 0 || ni >= state.order.length) return;
+      const tmp = state.order[idx];
+      state.order[idx] = state.order[ni];
+      state.order[ni] = tmp;
+      saveData(); renderOrder(); renderPreview();
+    }
+    function renderOrder() {
+      const labels = { summary: 'Summary', course: 'Course Required Info', skills: 'Skills', education: 'Education', experience: 'Experience', projects: 'Projects', extras: 'Certs, Achievements & Languages' };
+      document.getElementById('order-list').innerHTML = state.order.map((k, i) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold">
+          <span>${labels[k] || k}</span>
+          <div class="flex gap-1">
+            <button type="button" onclick="moveSection(${i},-1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">↑</button>
+            <button type="button" onclick="moveSection(${i},1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">↓</button>
+          </div>
+        </div>`).join('');
+    }
+
+    /* ATS Checker */
+    function getFullText() {
+      return [
+        state.name, state.role, state.summary, state.skills.core, state.skills.tools, state.skills.soft,
+        state.certifications, state.achievements, state.languages,
+        Object.values(state.courseSpecific || {}).join(' '),
+        state.education.map((e) => `${e.degree} ${e.college}`).join(' '),
+        state.experience.map((e) => `${e.role} ${e.company} ${e.bullets}`).join(' '),
+        state.projects.map((p) => `${p.title} ${p.tech} ${p.desc}`).join(' ')
+      ].join(' ').toLowerCase();
+    }
+
+    function matchWord(w, text) {
+      if (text.includes(w)) return true;
+      for (const g of SYNONYMS) { if (g.includes(w) && g.some((s) => text.includes(s))) return true; }
+      return false;
+    }
+
+    function runATS() {
+      const jd = String(state.jd || '').toLowerCase();
+      const text = getFullText();
+      const unique = Array.from(new Set(jd.replace(/[^a-z0-9+#.-]/g, ' ').split(/\s+/).filter((w) => w.length >= 2 && !STOP_WORDS.has(w)))).slice(0, 22);
+      const matched = [], missing = [];
+      unique.forEach((k) => (matchWord(k, text) ? matched.push(k) : missing.push(k)));
+      lastMissing = missing;
+
+      const kwPct = unique.length ? Math.round((matched.length / unique.length) * 100) : 50;
+      let comp = 0;
+      if (state.name && state.email && state.phone) comp += 25;
+      if ((state.summary || '').length >= 25) comp += 25;
+      if (state.skills.core || state.skills.tools) comp += 25;
+      if (state.education.length) comp += 25;
+      const total = Math.round(kwPct * 0.65 + comp * 0.35);
+
+      document.getElementById('ats-score-val').textContent = total + '%';
+      document.getElementById('nav-ats-badge').textContent = total + '%';
+      const circ = 263.89;
+      const circle = document.getElementById('ats-circle');
+      circle.style.strokeDashoffset = circ - (total / 100) * circ;
+      circle.style.stroke = total >= 75 ? '#059669' : total >= 50 ? '#4f46e5' : '#e11d48';
+
+      document.getElementById('ats-kw-txt').textContent = kwPct + '%';
+      document.getElementById('ats-kw-bar').style.width = kwPct + '%';
+      document.getElementById('ats-comp-txt').textContent = comp + '%';
+      document.getElementById('ats-comp-bar').style.width = comp + '%';
+
+      document.getElementById('ats-matched').innerHTML = matched.map((k) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">✓ ${esc(k)}</span>`).join('');
+      document.getElementById('ats-missing').innerHTML = missing.map((k) => `<button type="button" onclick="addSkillFromChip('${esc(k)}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 hover:bg-rose-200">+ ${esc(k)}</button>`).join('');
+    }
+
+    function addSkillFromChip(k) {
+      state.skills.tools = state.skills.tools ? state.skills.tools + ', ' + k : k;
+      document.getElementById('f-skill-tools').value = state.skills.tools;
+      saveData(); renderPreview(); runATS(); toast('Added "' + k + '" to skills.');
+    }
+
+    /* Learn Tab */
+    function syncMissingToLearn() {
+      runATS();
+      lastMissing.slice(0, 8).forEach((k) => {
+        if (!learnList.some((x) => x.name.toLowerCase() === k.toLowerCase())) {
+          learnList.unshift({ id: 'l_' + Math.random().toString(36).slice(2, 7), name: k, done: false });
+        }
+      });
+      saveData(); renderLearn(); switchTab('learn'); toast('Synced missing skills to Learn tab.');
+    }
+    function addLearnSkill(e) {
+      e.preventDefault();
+      const inp = document.getElementById('learn-input');
+      if (!inp.value.trim()) return;
+      learnList.unshift({ id: 'l_' + Math.random().toString(36).slice(2, 7), name: inp.value.trim(), done: false });
+      inp.value = ''; saveData(); renderLearn();
+    }
+    function toggleLearn(id) { const x = learnList.find((i) => i.id === id); if (x) x.done = !x.done; saveData(); renderLearn(); }
+    function delLearn(id) { learnList = learnList.filter((i) => i.id !== id); saveData(); renderLearn(); }
+    function renderLearn() {
+      const done = learnList.filter((i) => i.done).length;
+      document.getElementById('learn-count').textContent = done + ' / ' + learnList.length;
+      document.getElementById('learn-bar').style.width = learnList.length ? Math.round((done / learnList.length) * 100) + '%' : '0%';
+      document.getElementById('learn-list').innerHTML = learnList.map((i) => `
+        <div class="ed-card bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="toggleLearn('${i.id}')" /><span class="${i.done ? 'line-through text-slate-400' : ''}">${esc(i.name)}</span></label>
+          <div class="flex gap-1.5"><button type="button" onclick="addSkillFromChip('${esc(i.name)}')" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">+ Resume</button><button type="button" onclick="delLearn('${i.id}')" class="text-rose-600 font-bold text-xs">×</button></div>
+        </div>`).join('');
+    }
+
+    /* Cover Letter */
+    function generateCoverLetter() {
+      document.getElementById('f-cover-letter').value =
+        `Dear Hiring Manager,\n\nI am writing to express my interest in the ${state.role || 'open'} position. With a background in ${getCourse().full} and skills in ${[state.skills.core, state.skills.tools].filter(Boolean).join(', ')}, I am eager to contribute meaningfully to your team.\n\n${state.summary || ''}\n\nThank you for your time and consideration.\n\nSincerely,\n${state.name || ''}\n${state.phone || ''} | ${state.email || ''}`;
+    }
+    function copyCoverLetter() {
+      const ta = document.getElementById('f-cover-letter');
+      ta.select();
+      try { document.execCommand('copy'); toast('Cover letter copied!'); } catch (e) { toast('Select and copy manually.', true); }
+    }
+
+    /* Exports */
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.name || 'resume').replace(/\s+/g, '_') + '.json';
+      a.click();
+    }
+    function importJSON(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { state = JSON.parse(r.result); saveData(); syncAll(); toast('JSON restored!'); } catch (err) { toast('Invalid JSON file.', true); } };
+      r.readAsText(f);
+    }
+    function exportWord() {
+      const html = '<html><head><meta charset="utf-8"></head><body>' + document.getElementById('resume-sheet').innerHTML + '</body></html>';
+      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.name || 'resume').replace(/\s+/g, '_') + '.doc';
+      a.click();
+    }
+
+    /* A4 Live Preview */
+    function renderPreview() {
+      const sheet = document.getElementById('resume-sheet');
+      const tpl = state.template || 'modern';
+      sheet.className = 'resume-sheet p-9 text-[11.5px] leading-relaxed ' + (state.font || 'font-inter');
+      const hCls = tpl === 'classic'
+        ? 'text-[11.5px] font-bold uppercase tracking-wider border-b border-slate-900 pb-0.5 mb-2 text-slate-900'
+        : tpl === 'minimal'
+        ? 'text-[11px] font-extrabold uppercase tracking-[0.14em] mb-2 text-slate-500'
+        : 'text-[11.5px] font-extrabold uppercase tracking-wider border-b-2 accent-border accent-text pb-0.5 mb-2';
+
+      const contacts = [state.phone, state.email, state.location, state.linkedin, state.portfolio].filter(Boolean);
+      const showPhoto = state.photo && !state.atsSafe;
+      const header = `<header class="flex items-center justify-between gap-4 border-b-2 ${tpl === 'classic' ? 'border-slate-900' : tpl === 'minimal' ? 'border-slate-200' : 'accent-border'} pb-3 mb-4">
+        <div class="${tpl === 'classic' && !showPhoto ? 'w-full text-center' : ''}">
+          <h1 class="text-2xl font-extrabold text-slate-900">${esc(state.name || 'Your Name')}</h1>
+          <p class="text-xs font-bold accent-text mt-0.5">${esc(state.role || '')}</p>
+          <p class="text-[10.5px] text-slate-600 mt-1">${contacts.map(esc).join(' • ')}</p>
+        </div>
+        ${showPhoto ? `<img src="${state.photo}" alt="Photo" class="w-16 h-20 object-cover rounded border border-slate-300 shrink-0" />` : ''}
+      </header>`;
+
+      const c = getCourse();
+      const csFilled = c.fields.filter((f) => String(state.courseSpecific[f.key] || '').trim().length > 0);
+      const blocks = {
+        summary: state.summary ? `<section><h2 class="${hCls}">Summary</h2><p class="text-slate-700">${esc(state.summary)}</p></section>` : '',
+        course: csFilled.length ? `<section><h2 class="${hCls}">${esc(c.title)} Details</h2><div class="grid grid-cols-2 gap-x-4 gap-y-1">${csFilled.map((f) => `<p><span class="font-bold text-slate-900">${esc(f.label)}:</span> ${esc(state.courseSpecific[f.key])}</p>`).join('')}</div></section>` : '',
+        skills: (state.skills.core || state.skills.tools || state.skills.soft) ? `<section><h2 class="${hCls}">Skills</h2><div class="space-y-0.5">${state.skills.core ? `<p><span class="font-bold">Core:</span> ${esc(state.skills.core)}</p>` : ''}${state.skills.tools ? `<p><span class="font-bold">Tools / Tech:</span> ${esc(state.skills.tools)}</p>` : ''}${state.skills.soft ? `<p><span class="font-bold">Soft Skills:</span> ${esc(state.skills.soft)}</p>` : ''}</div></section>` : '',
+        education: state.education.length ? `<section><h2 class="${hCls}">Education</h2><div class="space-y-1.5">${state.education.map((e) => `<div><div class="flex justify-between font-bold"><span>${esc(e.degree || e.level)}</span><span>${esc(e.year)}</span></div><div class="flex justify-between text-slate-600"><span>${esc(e.college)}</span><span class="font-semibold">${esc(e.score)}</span></div></div>`).join('')}</div></section>` : '',
+        experience: state.experience.length ? `<section><h2 class="${hCls}">Experience</h2><div class="space-y-1.5">${state.experience.map((e) => { const bl = String(e.bullets || '').split('\n').filter(Boolean); return `<div><div class="flex justify-between font-bold"><span>${esc(e.role)}${e.company ? ' — ' + esc(e.company) : ''}</span><span>${esc(e.dates)}</span></div>${bl.length ? `<ul class="list-disc pl-4 text-slate-700">${bl.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`; }).join('')}</div></section>` : '',
+        projects: state.projects.length ? `<section><h2 class="${hCls}">Projects</h2><div class="space-y-1.5">${state.projects.map((p) => `<div><div class="font-bold">${esc(p.title)}${p.tech ? ` <span class="font-normal text-slate-600">| ${esc(p.tech)}</span>` : ''}</div><p class="text-slate-700">${esc(p.desc)}</p></div>`).join('')}</div></section>` : '',
+        extras: (state.certifications || state.achievements || state.languages) ? `<section><h2 class="${hCls}">Additional Info</h2>${state.certifications ? `<p><span class="font-bold">Certifications:</span> ${esc(state.certifications.replace(/\n/g, ' • '))}</p>` : ''}${state.achievements ? `<p><span class="font-bold">Achievements:</span> ${esc(state.achievements.replace(/\n/g, ' • '))}</p>` : ''}${state.languages ? `<p><span class="font-bold">Languages:</span> ${esc(state.languages)}</p>` : ''}</section>` : ''
+      };
+
+      const decl = state.declShow ? `<section class="pt-2 border-t border-slate-200"><h2 class="${hCls}">Declaration</h2><p>I hereby declare that the details above are true to the best of my knowledge.</p><div class="flex justify-between mt-3 font-semibold text-[11px]"><span>Place: ${esc(state.declPlace)} | Date: ${esc(state.declDate)}</span><span>(${esc(state.name || 'Signature')})</span></div></section>` : '';
+      sheet.innerHTML = header + '<div class="space-y-3">' + state.order.map((k) => blocks[k] || '').join('') + decl + '</div>';
+    }
+
+    function syncForm() {
+      ['name','role','phone','email','location','linkedin','portfolio','summary','certifications','achievements','languages','declPlace','declDate','jd'].forEach((k) => {
+        const el = document.getElementById('f-' + (k === 'declPlace' ? 'decl-place' : k === 'declDate' ? 'decl-date' : k));
+        if (el) el.value = state[k] || '';
+      });
+      document.getElementById('f-skill-core').value = state.skills.core || '';
+      document.getElementById('f-skill-tools').value = state.skills.tools || '';
+      document.getElementById('f-skill-soft').value = state.skills.soft || '';
+      document.getElementById('f-ats-safe').checked = !!state.atsSafe;
+      document.getElementById('f-decl-show').checked = !!state.declShow;
+      document.getElementById('font-select').value = state.font || 'font-inter';
+      document.body.classList.toggle('editor-dark', !!state.dark);
+      document.getElementById('btn-dark').textContent = state.dark ? '☀️' : '🌙';
+    }
+
+    function syncAll() {
+      syncForm();
+      setAccent(state.accent || 'indigo');
+      setTemplate(state.template || 'modern');
+      renderCourseGrid();
+      renderCourseRequiredFields();
+      renderLists();
+      renderOrder();
+      renderLearn();
+      renderPreview();
+      runATS();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      syncAll();
+    });
+  </script>
+</body>
+</html>
